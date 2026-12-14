@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대학시국선언 찬성 지도</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --border: #e2e8f0;
+      --accent: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .title-area h1 { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+    .title-area p { font-size: 0.9rem; color: var(--muted); }
+
+    .stats-bar {
+      display: flex;
+      gap: 1.5rem;
+    }
+    .stat-box {
+      background: var(--primary-light);
+      padding: 0.6rem 1.2rem;
+      border-radius: 10px;
+      text-align: right;
+    }
+    .stat-box .label { font-size: 0.75rem; color: var(--primary); font-weight: 600; }
+    .stat-box .value { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+
+    main {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 지도 영역 스타일 */
+    .map-container {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.korea-map {
+      width: 100%;
+      height: 100%;
+      max-width: 420px;
+    }
+
+    .region-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s;
+    }
+    .region-node:hover { opacity: 0.85; }
+    .region-node circle.bg { fill: var(--primary); opacity: 0.18; }
+    .region-node circle.core { fill: var(--primary); }
+    .region-node.active circle.core { fill: var(--accent); }
+    .region-node.active circle.bg { fill: var(--accent); opacity: 0.25; }
+    .region-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #1e293b;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .region-count {
+      font-size: 10px;
+      font-weight: 800;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    /* 필터 및 리스트 영역 */
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    input[type="text"], select {
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input[type="text"] { flex: 1; min-width: 180px; }
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
+
+    .univ-list {
+      max-height: 440px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-right: 0.25rem;
+    }
+
+    .univ-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .univ-item:hover {
+      border-color: var(--primary);
+      background: #fafcff;
+    }
+
+    .univ-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    .univ-name { font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .univ-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 0.4rem;
+    }
+    .univ-summary {
+      font-size: 0.9rem;
+      color: #334155;
+    }
+    .reset-btn {
+      font-size: 0.8rem;
+      background: none;
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .reset-btn:hover { background: var(--bg); color: var(--text); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>대학시국선언 찬성 현황 지도</h1>
+    <p>전국 대학별 시국선언 발표 및 서명 참여 현황 데이터</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-box">
+      <div class="label">참여 대학</div>
+      <div class="value" id="totalUnivs">0개교</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">누적 서명 인원</div>
+      <div class="value" id="totalSignatures">0명</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 좌측: 인터랙티브 지도 -->
+  <section class="card">
+    <h2>
+      <span>지역별 참여 분포</span>
+      <button class="reset-btn" onclick="resetFilter()">전체 보기</button>
+    </h2>
+    <div class="map-container">
+      <svg class="korea-map" viewBox="0 0 360 480">
+        <!-- 한반도 남한 개략적 실루엣 -->
+        <path d="M125,35 L185,30 L235,65 L275,145 L295,235 L275,335 L220,385 L155,395 L105,375 L85,310 L95,230 L75,165 L95,95 Z" 
+              fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2" />
+        <!-- 제주도 -->
+        <ellipse cx="115" cy="445" rx="26" ry="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2" />
+        <!-- 지역 마커 그룹이 JS로 렌더링됩니다 -->
+        <g id="mapMarkers"></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 우측: 대학 목록 및 검색 -->
+  <section class="card">
+    <h2>대학별 상세 현황</h2>
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="대학명 또는 선언 내용 검색..." oninput="renderList()" />
+      <select id="regionSelect" onchange="renderList()">
+        <option value="ALL">전체 지역</option>
+        <option value="서울">서울</option>
+        <option value="경기/인천">경기/인천</option>
+        <option value="강원">강원</option>
+        <option value="충청/대전">충청/대전</option>
+        <option value="전라/광주">전라/광주</option>
+        <option value="경북/대구">경북/대구</option>
+        <option value="경남/부산/울산">경남/부산/울산</option>
+        <option value="제주">제주</option>
+      </select>
+    </div>
+    <div class="univ-list" id="univList"></div>
+  </section>
+</main>
+
+<script>
+  // 예시 데이터 (실제 운영 시 이 배열에 대학 데이터를 추가/수정하세요)
+  const declarationData = [
+    { id: 1, name: "한국대학교", region: "서울", date: "2026-12-01", participants: 1420, type: "총학생회 및 연서명", summary: "민주주의 가치 수호와 책임 있는 국정 운영을 촉구하는 재학생 시국선언문 발표" },
+    { id: 2, name: "서울중앙대학교", region: "서울", date: "2026-12-02", participants: 980, type: "단과대 연대", summary: "청년 세대의 미래와 상식이 통하는 사회를 요구하는 대학생 공동 선언" },
+    { id: 3, name: "경기과학기술대", region: "경기/인천", date: "2026-12-03", participants: 640, type: "자발적 학생 모임", summary: "헌법 질서 확립과 투명한 정책 결정을 촉구하는 재학생 연서명" },
+    { id: 4, name: "인천해양대학교", region: "경기/인천", date: "2026-12-04", participants: 510, type: "총학생회", summary: "국민의 목소리에 응답하는 책임 정치를 요구하는 시국선언" },
+    { id: 5, name: "강원국립대학교", region: "강원", date: "2026-12-05", participants: 430, type: "학생·교수 공동", summary: "지역과 국가의 지속 가능한 민주주의 발전을 위한 대학인 선언" },
+    { id: 6, name: "충남혁신대학교", region: "충청/대전", date: "2026-12-05", participants: 790, type: "총학생회 및 연서명", summary: "시대적 과제 해결과 공정한 사회 시스템을 촉구하는 시국선언" },
+    { id: 7, name: "대전과학원", region: "충청/대전", date: "2026-12-06", participants: 615, type: "대학원생·학부생 연대", summary: "합리적 의사결정과 미래 세대를 위한 책임 있는 변화를 요구" },
+    { id: 8, name: "전남민주대학교", region: "전라/광주", date: "2026-12-07", participants: 1150, type: "총학생회", summary: "역사의식과 시민 연대를 바탕으로 한 대학생 시국선언문 발표" },
+    { id: 9, name: "경북인문대학교", region: "경북/대구", date: "2026-12-08", participants: 820, type: "자발적 연서명", summary: "상식과 원칙이 바로 서는 사회를 염원하는 대학생들의 목소리" },
+    { id: 10, name: "부산항만대학교", region: "경남/부산/울산", date: "2026-12-09", participants: 1040, type: "부산지역 대학 연대", summary: "부울경 대학생들이 함께 외치는 민주주의 회복 촉구 선언" },
+    { id: 11, name: "제주평화대학교", region: "제주", date: "2026-12-10", participants: 320, type: "총학생회", summary: "평화와 연대의 정신으로 더 나은 내일을 요구하는 시국선언" }
+  ];
+
+  // 지도 위 지역별 좌표 설정
+  const regionCoords = {
+    "서울": { x: 130, y: 105 },
+    "경기/인천": { x: 115, y: 145 },
+    "강원": { x: 205, y: 100 },
+    "충청/대전": { x: 145, y: 205 },
+    "전라/광주": { x: 125, y: 310 },
+    "경북/대구": { x: 225, y: 225 },
+    "경남/부산/울산": { x: 230, y: 315 },
+    "제주": { x: 115, y: 445 }
+  };
+
+  function init() {
+    updateSummary();
+    renderMapMarkers();
+    renderList();
+  }
+
+  function updateSummary() {
+    document.getElementById("totalUnivs").textContent = `${declarationData.length}개교`;
+    const total = declarationData.reduce((acc, cur) => acc + cur.participants, 0);
+    document.getElementById("totalSignatures").textContent = `${total.toLocaleString()}명`;
+  }
+
+  function renderMapMarkers() {
+    const container = document.getElementById("mapMarkers");
+    const selectedRegion = document.getElementById("regionSelect").value;
+    container.innerHTML = "";
+
+    Object.entries(regionCoords).forEach(([region, pos]) => {
+      const count = declarationData.filter(d => d.region === region).length;
+      const radius = 14 + count * 3;
+      const isActive = selectedRegion === region;
+
+      const g = document.createElementNS("http://w3.org", "g");
+      g.setAttribute("class", `region-node ${isActive ? "active" : ""}`);
+      g.onclick = () => selectRegion(region);
+
+      const bgCircle = document.createElementNS("http://w3.org", "circle");
+코드를 사용할 때는 주의가 필요합니다.
+bgCircle.setAttribute("class", "bg");
+bgCircle.setAttribute("cx", pos.x);
+bgCircle.setAttribute("cy", pos.y);
+bgCircle.setAttribute("r", radius + 7);
+const coreCircle = document.createElementNS("w3.org", "circle");
+coreCircle.setAttribute("class", "core");
+coreCircle.setAttribute("cx", pos.x);
+coreCircle.setAttribute("cy", pos.y);
+coreCircle.setAttribute("r", radius);
+const countText = document.createElementNS("w3.org", "text");
+countText.setAttribute("class", "region-count");
+countText.setAttribute("x", pos.x);
+countText.setAttribute("y", pos.y);
+countText.textContent = count;
+const labelText = document.createElementNS("w3.org", "text");
+labelText.setAttribute("class", "region-label");
+labelText.setAttribute("x", pos.x);
+labelText.setAttribute("y", pos.y + radius + 16);
+labelText.textContent = region;
+g.appendChild(bgCircle);
+g.appendChild(coreCircle);
+g.appendChild(countText);
+g.appendChild(labelText);
+container.appendChild(g);
+});
+}
+function selectRegion(region) {
+const select = document.getElementById("regionSelect");
+select.value = select.value === region ? "ALL" : region;
+renderMapMarkers();
+renderList();
+}
+function resetFilter() {
+document.getElementById("searchInput").value = "";
+document.getElementById("regionSelect").value = "ALL";
+renderMapMarkers();
+renderList();
+}
+function renderList() {
+const keyword = document.getElementById("searchInput").value.toLowerCase();
+const region = document.getElementById("regionSelect").value;
+const listContainer = document.getElementById("univList");
+renderMapMarkers();
+const filtered = declarationData.filter(item => {
+const matchRegion = region === "ALL" || item.region === region;
+const matchKeyword = item.name.toLowerCase().includes(keyword) || item.summary.toLowerCase().includes(keyword);
+return matchRegion && matchKeyword;
+});
+if (filtered.length === 0) {
+listContainer.innerHTML = <p style="text-align:center; color:var(--muted); padding:2rem;">검색 조건에 맞는 대학이 없습니다.</p>;
+return;
+}
+listContainer.innerHTML = filtered.map(item => <div class="univ-item"> <div class="univ-header"> <span class="univ-name">${item.name}</span> <span class="badge">${item.region} · ${item.type}</span> </div> <div class="univ-meta"> <span>발표일: ${item.date}</span> <span>참여 인원: <strong>${item.participants.toLocaleString()}명</strong></span> </div> <div class="univ-summary">${item.summary}</div> </div>).join("");
+}
+init();
